@@ -6,6 +6,7 @@ import logging
 import httpx
 from redis.asyncio import Redis
 
+from app.core.metrics import GATEPULSE_AI_TOKENS
 
 logger = logging.getLogger("gateway.ai_profile")
 
@@ -61,6 +62,17 @@ async def record_token_usage(redis: Redis, client_id: str, service_name: str, us
     pipe.hincrby(key, "total_tokens", usage["total_tokens"])
     pipe.hincrby(key, "requests_count", 1)
     await pipe.execute()
+
+    GATEPULSE_AI_TOKENS.labels(
+        client_id=client_id,
+        service=service_name,
+        token_type="prompt",
+    ).inc(usage["prompt_tokens"])
+    GATEPULSE_AI_TOKENS.labels(
+        client_id=client_id,
+        service=service_name,
+        token_type="completion",
+    ).inc(usage["completion_tokens"])
 
 async def get_client_ai_usage(redis: Redis, client_id: str) -> dict[str, dict[str, int]]:
     pattern = f"ai_usage:{client_id}:*"
