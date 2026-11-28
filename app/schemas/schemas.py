@@ -144,3 +144,15 @@ class ApiKeyResponse(BaseModel):
 
 class ApiKeyCreatedResponse(ApiKeyResponse):
     raw_key: str
+
+
+class AuthRequest(BaseModel):
+    service: str = Field(..., examples=["users-service"])
+    username: str = Field(..., min_length=3, max_length=50, examples=["alex"])
+    password: str = Field(..., min_length=4, max_length=100, examples=["secret123"])
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = 3600
