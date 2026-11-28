@@ -5,7 +5,7 @@ from app.core.database import get_db
 from app.core.security import verify_admin_key
 from app.policies.ai_profile import get_client_ai_usage
 from app.repositories.gateway import get_service_by_name, create_service_route, create_api_key, get_all_services, \
-    get_service_by_id, update_service_route
+    get_service_by_id, update_service_route, delete_service_route
 from app.schemas.schemas import ServiceRouteResponse, ServiceRouteCreate, ApiKeyCreatedResponse, ApiKeyCreate, \
     ServiceRouteUpdate
 
@@ -70,3 +70,13 @@ async def read_client_ai_usage(
         "client_id": client_id,
         "usage": usage,
     }
+
+@router.delete("/services/{service_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_service(
+    service_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    service = await get_service_by_id(db, service_id)
+    if not service:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+    await delete_service_route(db, service)

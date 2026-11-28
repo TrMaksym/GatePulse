@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>API Gateway — Admin Dashboard</title>
+  <title>GatePulse — Control & AI Observability</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
@@ -11,8 +11,15 @@
 
     <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">API Gateway Control Panel</h1>
-        <p class="text-sm text-slate-400">Manage service routes, IP access control, and API keys</p>
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-bold tracking-tight text-white">GatePulse Control Panel</h1>
+          <span class="text-xs px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">v1.0 AI-Ready</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-400">
+          <a href="/scalar" target="_blank" class="hover:text-indigo-400 underline">API Reference</a>
+          <a href="http://localhost:9090" target="_blank" class="hover:text-amber-400 underline">Prometheus (:9090)</a>
+          <a href="http://localhost:3000" target="_blank" class="hover:text-emerald-400 underline">Grafana (:3000)</a>
+        </div>
       </div>
       <div class="flex items-center gap-2">
         <input
@@ -40,7 +47,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Service Name *</label>
-              <input name="name" required placeholder="users-api"
+              <input name="name" required placeholder="openai-proxy"
                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
@@ -81,6 +88,11 @@
             </div>
           </div>
 
+          <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
+            <input type="checkbox" name="is_ai_service" class="rounded bg-slate-950 border-slate-700 text-indigo-600" />
+            <span class="text-xs text-slate-300">Enable AI Profile (POST body caching & SSE token metering)</span>
+          </label>
+
           <button type="submit"
             class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium py-2 rounded-lg transition">
             Create Service
@@ -88,35 +100,62 @@
         </form>
       </section>
 
-      <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-4">
-        <h2 class="text-lg font-semibold text-white">Issue Client API Key</h2>
-        <form id="createKeyForm" onsubmit="createApiKey(event)" class="space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Owner / Client Name *</label>
-            <input name="client_id" required placeholder="mobile-app-prod"
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rate Limit (requests / min)</label>
-            <input name="rate_limit" type="number" value="60" min="1"
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <button type="submit"
-            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2 rounded-lg transition">
-            Generate Key
-          </button>
-        </form>
+      <div class="space-y-6">
+        <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-white">Issue Client API Key</h2>
+          <form id="createKeyForm" onsubmit="createApiKey(event)" class="space-y-3">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="col-span-2">
+                <label class="block text-xs text-slate-400 mb-1">Client ID *</label>
+                <input name="client_id" required placeholder="mobile-app-prod"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Tier</label>
+                <select name="tier" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                  <option value="free">free</option>
+                  <option value="pro" selected>pro</option>
+                  <option value="enterprise">enterprise</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Rate Limit (requests / min)</label>
+              <input name="rate_limit" type="number" value="100" min="1"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <button type="submit"
+              class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2 rounded-lg transition">
+              Generate Key
+            </button>
+          </form>
 
-        <div id="generatedKeyBox" class="hidden bg-slate-950 border border-amber-500/40 rounded-lg p-3 space-y-1">
-          <div class="text-xs text-amber-400 font-medium">Copy this key now — it won't be shown again:</div>
-          <div class="flex items-center justify-between gap-2">
-            <code id="generatedKeyValue" class="text-xs text-emerald-400 break-all"></code>
-            <button onclick="copyKey()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded">
-              Copy
+          <div id="generatedKeyBox" class="hidden bg-slate-950 border border-amber-500/40 rounded-lg p-3 space-y-1">
+            <div class="text-xs text-amber-400 font-medium">Copy this key now — it won't be shown again:</div>
+            <div class="flex items-center justify-between gap-2">
+              <code id="generatedKeyValue" class="text-xs text-emerald-400 break-all"></code>
+              <button onclick="copyKey()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded">
+                Copy
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-3">
+          <h2 class="text-lg font-semibold text-white">AI Token Consumption</h2>
+          <div class="flex gap-2">
+            <input id="usageClientInput" placeholder="Client ID (e.g. mobile-app-prod)"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            <button onclick="checkAiUsage()"
+              class="bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+              Inspect
             </button>
           </div>
-        </div>
-      </section>
+          <div id="aiUsageResult" class="text-xs text-slate-400">
+            Enter a client ID to view prompt & completion token stats.
+          </div>
+        </section>
+      </div>
     </div>
 
     <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-4">
@@ -176,6 +215,48 @@
       loadServices();
     }
 
+    async function checkAiUsage() {
+      const clientId = document.getElementById("usageClientInput").value.trim();
+      if (!clientId) return;
+      const box = document.getElementById("aiUsageResult");
+      try {
+        const data = await apiFetch(`/admin/ai-usage/${encodeURIComponent(clientId)}`);
+        const entries = Object.entries(data.usage || {});
+        if (!entries.length) {
+          box.innerHTML = `<p class="text-slate-400 pt-1">No AI usage recorded for <b>${clientId}</b> yet.</p>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="overflow-x-auto pt-2">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-1.5">Service</th>
+                  <th class="py-1.5">Requests</th>
+                  <th class="py-1.5">Prompt</th>
+                  <th class="py-1.5">Completion</th>
+                  <th class="py-1.5">Total Tokens</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60 text-slate-200">
+                ${entries.map(([svc, u]) => `
+                  <tr>
+                    <td class="py-1.5 font-medium text-purple-300">${svc}</td>
+                    <td class="py-1.5">${u.requests_count || 0}</td>
+                    <td class="py-1.5">${u.prompt_tokens || 0}</td>
+                    <td class="py-1.5">${u.completion_tokens || 0}</td>
+                    <td class="py-1.5 font-semibold text-emerald-400">${u.total_tokens || 0}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<p class="text-rose-400 pt-1">Error: ${err.message}</p>`;
+      }
+    }
+
     async function loadServices() {
       if (!getAdminKey()) return;
       const container = document.getElementById("servicesList");
@@ -188,17 +269,24 @@
         container.innerHTML = services.map(s => `
           <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2.5">
                 <span class="font-semibold text-white">/proxy/${s.name}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full ${s.is_active ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-slate-800 text-slate-400"}">
                   ${s.is_active ? "Active" : "Disabled"}
                 </span>
+                ${s.is_ai_service ? `<span class="text-xs px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800">AI Mode</span>` : ""}
                 <span class="text-xs text-slate-500">TTL: ${s.cache_ttl}s | Retries: ${s.max_retries}</span>
               </div>
-              <button onclick="toggleService(${s.id}, ${!s.is_active})"
-                class="text-xs px-3 py-1 rounded border border-slate-700 hover:bg-slate-800 transition">
-                ${s.is_active ? "Disable" : "Enable"}
-              </button>
+              <div class="flex items-center gap-2">
+                <button onclick="patchService(${s.id}, { is_ai_service: ${!s.is_ai_service} })"
+                  class="text-xs px-2.5 py-1 rounded border border-purple-800/70 text-purple-300 hover:bg-purple-950/50 transition">
+                  ${s.is_ai_service ? "AI: ON" : "AI: OFF"}
+                </button>
+                <button onclick="patchService(${s.id}, { is_active: ${!s.is_active} })"
+                  class="text-xs px-3 py-1 rounded border border-slate-700 hover:bg-slate-800 transition">
+                  ${s.is_active ? "Disable" : "Enable"}
+                </button>
+              </div>
             </div>
 
             <div class="text-xs text-slate-400">
@@ -239,6 +327,7 @@
         cache_ttl: Number(fd.get("cache_ttl")),
         max_retries: Number(fd.get("max_retries")),
         retry_interval: Number(fd.get("retry_interval")),
+        is_ai_service: fd.get("is_ai_service") === "on",
         ip_whitelist: parseIpList(fd.get("ip_whitelist")),
         ip_blacklist: parseIpList(fd.get("ip_blacklist")),
         upstreams: [{ url: fd.get("upstream_url").trim(), weight: 1 }],
@@ -253,13 +342,13 @@
       }
     }
 
-    async function toggleService(id, newState) {
+    async function patchService(id, body) {
       try {
         await apiFetch(`/admin/services/${id}`, {
           method: "PATCH",
-          body: JSON.stringify({ is_active: newState }),
+          body: JSON.stringify(body),
         });
-        showToast(`Service #${id} status updated.`);
+        showToast(`Service #${id} updated.`);
         loadServices();
       } catch (err) {
         showToast(err.message, true);
@@ -269,28 +358,20 @@
     async function updateIpLists(id) {
       const wl = parseIpList(document.getElementById(`wl-${id}`).value);
       const bl = parseIpList(document.getElementById(`bl-${id}`).value);
-      try {
-        await apiFetch(`/admin/services/${id}`, {
-          method: "PATCH",
-          body: JSON.stringify({ ip_whitelist: wl, ip_blacklist: bl }),
-        });
-        showToast(`IP rules for service #${id} saved.`);
-        loadServices();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      await patchService(id, { ip_whitelist: wl, ip_blacklist: bl });
     }
 
     async function createApiKey(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const payload = {
-        owner: fd.get("client_id").trim(),
+        client_id: fd.get("client_id").trim(),
+        tier: fd.get("tier"),
         rate_limit: Number(fd.get("rate_limit")),
       };
       try {
         const res = await apiFetch("/admin/keys", { method: "POST", body: JSON.stringify(payload) });
-        const raw = res.raw_key || res.api_key || JSON.stringify(res);
+        const raw = res.raw_key || JSON.stringify(res);
         document.getElementById("generatedKeyValue").textContent = raw;
         document.getElementById("generatedKeyBox").classList.remove("hidden");
         e.target.reset();

@@ -84,3 +84,6 @@ async def get_active_api_key(db: AsyncSession, raw_key: str) -> APIKey | None:
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
+async def delete_service_route(db: AsyncSession, service) -> None:
+    await db.delete(service)
+    await db.commit()
